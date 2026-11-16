@@ -63,6 +63,12 @@ import { pickControllableDesktop } from "../devices/deviceSummary.js";
 import { BrowserRemoteSession, type BrowserRemoteSessionState, type BrowserRemoteVideoElementSample } from "../remote/browserRemoteSession.js";
 import { remoteShortcutGroupTitleForPlatform, sendRemoteShortcut, type RemoteShortcut } from "../remote/remoteShortcuts.js";
 import {
+  readRemoteVideoSettingsPref,
+  toStreamerVideoParams,
+  writeRemoteVideoSettingsPref,
+  type RemoteVideoSettings,
+} from "../remote/videoSettings.js";
+import {
   createAppControlId,
   createIdleBrowserRemoteState,
   createSingleTrackMediaStream,
@@ -168,6 +174,7 @@ export function useRemoteControlController() {
   const [sdpTransportMode, setSdpTransportMode] = useState<SdpTransportMode>("gzip");
   const [connectionRouteMode, setConnectionRouteMode] = useState<ConnectionRouteMode>("auto");
   const [autoConnect, setAutoConnect] = useState<boolean>(readAutoConnectPref);
+  const [videoSettings, setVideoSettings] = useState<RemoteVideoSettings>(readRemoteVideoSettingsPref);
   const [remoteStageViewMode, setRemoteStageViewMode] = useState<RemoteStageViewMode>("fit");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [signalServerIndex, setSignalServerIndex] = useState(0);
@@ -658,6 +665,7 @@ export function useRemoteControlController() {
       appDataBase64: buildDefaultStreamerConnectOptionsBase64({
         deviceId: authStatus.deviceId,
         controlConnectType,
+        ...toStreamerVideoParams(videoSettings),
       }),
       streamerData: buildStreamerControlStreamerDataJson({ controlId: appControlId }),
       forceRelay: options.forceRelay ?? (connectionRouteMode === "relay" ? true : undefined),
@@ -1219,6 +1227,10 @@ export function useRemoteControlController() {
     }
   }, [autoConnect]);
 
+  useEffect(() => {
+    writeRemoteVideoSettingsPref(videoSettings);
+  }, [videoSettings]);
+
   const remoteAssistanceActive = roomJoinContext?.kind === "remote_assistance";
   useEffect(() => {
     if (!controlRouteMatch) {
@@ -1429,6 +1441,7 @@ export function useRemoteControlController() {
     sdpTransportLabel,
     sdpTransportMode,
     selectedDevice,
+    videoSettings,
     selectedDeviceId,
     selectedTargetLabel,
     selectedDeviceOccupied,
@@ -1468,6 +1481,7 @@ export function useRemoteControlController() {
     onReadLocalClipboard: () => void handleReadLocalClipboard(),
     onReturnToDevices: () => void handleReturnToDevices(),
     onSdpTransportModeChange: setSdpTransportMode,
+    onVideoSettingsChange: setVideoSettings,
     onSignalServerIndexChange: setSignalServerIndex,
     onStartBrowserRemote: () => void handleStartBrowserRemote(),
     onStartSignalGateway: () => void handleStartSignalGateway(),

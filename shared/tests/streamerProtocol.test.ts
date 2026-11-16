@@ -1293,3 +1293,78 @@ describe("streamer connection path classification", () => {
     expect(classifyStreamerConnectionPath({})).toBe("unknown");
   });
 });
+
+describe("custom video settings in ConnectOptions", () => {
+  // 极简 protobuf 读取：只解析 varint(0) 与 length-delimited(2)，返回 field -> 值列表。
+  function readFields(bytes: Uint8Array): Map<number, Array<number | Uint8Array>> {
+    const fields = new Map<number, Array<number | Uint8Array>>();
+    let offset = 0;
+    const readVarint = () => {
+      let result = 0;
+      let shift = 0;
+      for (;;) {
+        const byte = bytes[offset++];
+        result += (byte & 0x7f) * 2 ** shift;
+        shift += 7;
+        if (!(byte & 0x80)) return result;
+      }
+    };
+    while (offset < bytes.length) {
+      const key = readVarint();
+      const field = key >>> 3;
+      const wireType = key & 7;
+      const value = wireType === 0 ? readVarint() : (() => {
+        const length = readVarint();
+        const slice = bytes.slice(offset, offset + length);
+        offset += length;
+        return slice;
+      })();
+      fields.set(field, [...(fields.get(field) ?? []), value]);
+    }
+    return fields;
+  }
+
+  function captureParamsOf(base64: string): Map<number, Array<number | Uint8Array>> {
+    const connect = readFields(Uint8Array.from(Buffer.from(base64, "base64")));
+    const captureParams = connect.get(3)?.[0] as Uint8Array;
+    return readFields(captureParams);
+  }
+
+  it("keeps the default payload unchanged when no video settings are supplied", () => {
+    const withoutSettings = buildDefaultStreamerConnectOptionsBase64({ deviceId: "web-device-1" });
+    const withNullResolution = buildDefaultStreamerConnectOptionsBase64({
+      deviceId: "web-device-1",
+      chooseResolution: null,
+      maxCustomBitrate: undefined,
+    });
+    expect(withNullResolution).toBe(withoutSettings);
+  });
+
+  it("encodes a chosen resolution, fps, quality and custom bitrate", () => {
+    const base64 = buildDefaultStreamerConnectOptionsBase64({
+      deviceId: "web-device-1",
+      fps: STREAMER_FPS_VALUES.FPS_144,
+      videoQuality: STREAMER_VIDEO_QUALITY_VALUES.VideoQuality_Custom,
+      chooseResolution: { width: 2560, height: 1440 },
+      maxCustomBitrate: 12000,
+    });
+    const params = captureParamsOf(base64);
+    expect(params.get(1)).toEqual([STREAMER_FPS_VALUES.FPS_144]);
+    expect(params.get(2)).toEqual([STREAMER_VIDEO_QUALITY_VALUES.VideoQuality_Custom]);
+    expect(params.get(4)).toEqual([STREAMER_CHOOSE_RESOLUTION_TYPES.ChooseType_RESOLUTION]);
+    const chosen = readFields(params.get(6)?.[0] as Uint8Array);
+    expect(chosen.get(1)).toEqual([2560]);
+    expect(chosen.get(2)).toEqual([1440]);
+    expect(params.get(8)).toEqual([12000]);
+  });
+
+  it("maps the decoder capability fps to the selected frame rate", () => {
+    const base64 = buildDefaultStreamerConnectOptionsBase64({
+      deviceId: "web-device-1",
+      fps: STREAMER_FPS_VALUES.FPS_90,
+    });
+    const connect = readFields(Uint8Array.from(Buffer.from(base64, "base64")));
+    const decoderCap = readFields(connect.get(4)?.[0] as Uint8Array);
+    expect(decoderCap.get(1)).toEqual([90]);
+  });
+});

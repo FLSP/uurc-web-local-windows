@@ -14,6 +14,7 @@ import type {
   BrowserRemoteVideoElementSample,
 } from "../remote/browserRemoteSession.js";
 import type { RemoteShortcut } from "../remote/remoteShortcuts.js";
+import type { RemoteVideoSettings } from "../remote/videoSettings.js";
 import type {
   BusyAction,
   ConnectionRouteMode,
@@ -88,6 +89,7 @@ export interface RemoteControlPageProps {
   roomRequiresTakeover: boolean;
   sdpTransportLabel: string;
   sdpTransportMode: SdpTransportMode;
+  videoSettings: RemoteVideoSettings;
   selectedDevice: UuDevice | null;
   selectedDeviceId: string;
   selectedTargetLabel: string;
@@ -128,6 +130,7 @@ export interface RemoteControlPageProps {
   onReadLocalClipboard: () => void;
   onReturnToDevices: () => void;
   onSdpTransportModeChange: (mode: SdpTransportMode) => void;
+  onVideoSettingsChange: (settings: RemoteVideoSettings) => void;
   onSignalServerIndexChange: (index: number) => void;
   onStartBrowserRemote: () => void;
   onStartSignalGateway: () => void;

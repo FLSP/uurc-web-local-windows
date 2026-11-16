@@ -856,7 +856,27 @@ export interface BuildDefaultStreamerConnectOptionsBase64Input {
   videoQuality?: number;
   cursorCapture?: boolean;
   localResolution?: StreamerScreenResolutionInput | null;
+  /** 指定推流分辨率（ChooseType_RESOLUTION）。不传则沿用默认的跟随本地分辨率。 */
+  chooseResolution?: StreamerScreenResolutionInput | null;
+  /** 自定义最大码率（kbps）。仅在 videoQuality 为 VideoQuality_Custom 时生效。 */
+  maxCustomBitrate?: number;
   virtualDisplayModes?: readonly StreamerVirtualDisplayModeInput[];
+}
+
+/** FPS 枚举值 → 实际帧率（Hz）。未知枚举返回 undefined。 */
+export function streamerFpsValueToHz(fpsValue: number | undefined): number | undefined {
+  switch (fpsValue) {
+    case STREAMER_FPS_VALUES.FPS_30:
+      return 30;
+    case STREAMER_FPS_VALUES.FPS_60:
+      return 60;
+    case STREAMER_FPS_VALUES.FPS_90:
+      return 90;
+    case STREAMER_FPS_VALUES.FPS_144:
+      return 144;
+    default:
+      return undefined;
+  }
 }
 
 const protobufWireType = {
@@ -954,10 +974,14 @@ export function buildDefaultStreamerConnectOptionsBase64(input: BuildDefaultStre
       fps: input.fps ?? STREAMER_FPS_VALUES.FPS_60,
       videoQuality: input.videoQuality ?? STREAMER_VIDEO_QUALITY_VALUES.VideoQuality_HD,
       cursorCapture: input.cursorCapture ?? true,
-      chooseResolutionType: STREAMER_CHOOSE_RESOLUTION_TYPES.ChooseType_DEFAULT,
+      chooseResolutionType: input.chooseResolution
+        ? STREAMER_CHOOSE_RESOLUTION_TYPES.ChooseType_RESOLUTION
+        : STREAMER_CHOOSE_RESOLUTION_TYPES.ChooseType_DEFAULT,
       localResolution: input.localResolution ?? STREAMER_DEFAULT_BROWSER_LOCAL_RESOLUTION,
+      chooseResolution: input.chooseResolution ?? null,
+      maxCustomBitrate: input.maxCustomBitrate,
     },
-    decoderCapList: [buildDefaultStreamerDecoderCap()],
+    decoderCapList: [buildDefaultStreamerDecoderCap(streamerFpsValueToHz(input.fps) ?? 60)],
     virtualDisplayModes: input.virtualDisplayModes ?? [STREAMER_DEFAULT_BROWSER_VIRTUAL_DISPLAY_MODE],
     clientType: STREAMER_CLIENT_TYPES.Client_ANDROID,
     controlConnectType: input.controlConnectType ?? STREAMER_CONTROL_CONNECT_TYPES.ControlConnectType_Normal,
@@ -967,9 +991,9 @@ export function buildDefaultStreamerConnectOptionsBase64(input: BuildDefaultStre
   return encodeBase64(bytes);
 }
 
-export function buildDefaultStreamerDecoderCap(): Uint8Array {
+export function buildDefaultStreamerDecoderCap(fps = 60): Uint8Array {
   return encodeStreamerDecoderCap({
-    fps: 60,
+    fps,
     codecType: STREAMER_DECODER_CODEC_TYPES.CodecType_H264,
     width: 3840,
     height: 2160,
