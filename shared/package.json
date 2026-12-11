@@ -47,6 +47,10 @@
     "./types": {
       "types": "./dist/types.d.ts",
       "default": "./dist/types.js"
+    },
+    "./clientVersion": {
+      "types": "./dist/clientVersion.d.ts",
+      "default": "./dist/clientVersion.js"
     }
   },
   "scripts": {

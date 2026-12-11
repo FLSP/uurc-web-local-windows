@@ -62,7 +62,7 @@ describe("RemoteControlService", () => {
         text: "TEXT_DATA_CHANNEL",
       },
       connectOptions: {
-        appClientVersion: "4.23.0",
+        appClientVersion: "4.48.3",
         clientTypes: {
           Client_ANDROID: 2,
         },

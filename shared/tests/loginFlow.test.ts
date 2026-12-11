@@ -81,5 +81,7 @@ describe("UU app-aligned login flow requests", () => {
     });
 
     expect(normalizeDeviceInitResult({ code: 0, data: { device_id: "device-1" } })).toBe("device-1");
+    expect(normalizeDeviceInitResult({ code: 0, data: { deviceId: "device-2" } })).toBe("device-2");
+    expect(normalizeDeviceInitResult({ code: 0, data: { device: { device_id: "device-3" } } })).toBe("device-3");
   });
 });

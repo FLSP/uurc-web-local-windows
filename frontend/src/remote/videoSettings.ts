@@ -32,11 +32,23 @@ export const VIDEO_BITRATE_MIN_KBPS = 1000;
 export const VIDEO_BITRATE_MAX_KBPS = 50000;
 export const VIDEO_BITRATE_STEP_KBPS = 500;
 
+/**
+ * 画面来源：
+ * - virtual：使用虚拟屏，分辨率由控制端设定，不受被控电脑物理屏幕开关影响（默认）。
+ * - physical：使用被控端物理屏幕，分辨率跟随该屏幕。
+ */
+export const VIDEO_SOURCE_OPTIONS = [
+  { key: "virtual", label: "虚拟屏（推荐，分辨率可自由设置）" },
+  { key: "physical", label: "物理屏（跟随被控端屏幕）" },
+] as const;
+export type VideoSourceKey = (typeof VIDEO_SOURCE_OPTIONS)[number]["key"];
+
 export interface RemoteVideoSettings {
   fps: VideoFps;
   resolution: VideoResolutionKey;
   quality: VideoQualityKey;
   bitrateKbps: number;
+  source: VideoSourceKey;
 }
 
 /** 默认值与改动前的硬编码行为一致：60fps、跟随本地分辨率、高清档位。 */
@@ -45,7 +57,11 @@ export const DEFAULT_REMOTE_VIDEO_SETTINGS: RemoteVideoSettings = {
   resolution: "auto",
   quality: "hd",
   bitrateKbps: 10000,
+  source: "virtual",
 };
+
+/** 虚拟屏在"自动"分辨率时使用的默认尺寸。 */
+const VIRTUAL_DISPLAY_AUTO_RESOLUTION = { width: 1920, height: 1080 };
 
 export const VIDEO_SETTINGS_STORAGE_KEY = "uurc.videoSettings";
 
@@ -68,15 +84,24 @@ export function toStreamerVideoParams(settings: RemoteVideoSettings): {
   videoQuality: number;
   chooseResolution: StreamerScreenResolutionInput | null;
   maxCustomBitrate: number | undefined;
+  forceVirtualDisplay: boolean;
+  virtualDisplayModes: { width: number; height: number; fps: number }[] | undefined;
+  virtualDisplayInitResolution: StreamerScreenResolutionInput | null;
 } {
   const qualityOption = VIDEO_QUALITY_OPTIONS.find((option) => option.key === settings.quality) ?? VIDEO_QUALITY_OPTIONS[2];
   const resolutionOption = VIDEO_RESOLUTION_OPTIONS.find((option) => option.key === settings.resolution) ?? VIDEO_RESOLUTION_OPTIONS[0];
   const isCustom = qualityOption.key === "custom";
+  const isVirtual = settings.source !== "physical";
+  const fps = FPS_TO_ENUM[settings.fps] ?? STREAMER_FPS_VALUES.FPS_60;
+  const virtualResolution = resolutionOption.resolution ?? VIRTUAL_DISPLAY_AUTO_RESOLUTION;
   return {
-    fps: FPS_TO_ENUM[settings.fps] ?? STREAMER_FPS_VALUES.FPS_60,
+    fps,
     videoQuality: qualityOption.value,
     chooseResolution: resolutionOption.resolution ? { ...resolutionOption.resolution } : null,
     maxCustomBitrate: isCustom ? clampBitrateKbps(settings.bitrateKbps) : undefined,
+    forceVirtualDisplay: isVirtual,
+    virtualDisplayModes: isVirtual ? [{ ...virtualResolution, fps: settings.fps }] : undefined,
+    virtualDisplayInitResolution: isVirtual ? { ...virtualResolution } : null,
   };
 }
 
@@ -89,7 +114,9 @@ export function parseRemoteVideoSettings(raw: unknown): RemoteVideoSettings {
   const quality = VIDEO_QUALITY_OPTIONS.find((option) => option.key === source.quality)?.key ?? DEFAULT_REMOTE_VIDEO_SETTINGS.quality;
   const bitrateKbps =
     typeof source.bitrateKbps === "number" ? clampBitrateKbps(source.bitrateKbps) : DEFAULT_REMOTE_VIDEO_SETTINGS.bitrateKbps;
-  return { fps, resolution, quality, bitrateKbps };
+  const videoSource =
+    VIDEO_SOURCE_OPTIONS.find((option) => option.key === source.source)?.key ?? DEFAULT_REMOTE_VIDEO_SETTINGS.source;
+  return { fps, resolution, quality, bitrateKbps, source: videoSource };
 }
 
 export function readRemoteVideoSettingsPref(): RemoteVideoSettings {

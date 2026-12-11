@@ -1,4 +1,5 @@
 export * from "./authState.js";
+export * from "./clientVersion.js";
 export * from "./constants.js";
 export * from "./loginFlow.js";
 export * from "./redact.js";

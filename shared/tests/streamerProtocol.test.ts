@@ -716,7 +716,7 @@ describe("streamer protocol constants", () => {
       Client_WINDOWS: 3,
       Client_MAC: 4,
     });
-    expect(STREAMER_APP_CLIENT_VERSION).toBe("4.23.0");
+    expect(STREAMER_APP_CLIENT_VERSION).toBe("4.48.3");
     expect(STREAMER_DECODER_CAP_FIELDS).toEqual([
       { tag: 1, name: "fps", defaultValue: 0 },
       { tag: 2, name: "codec_type", defaultValue: "CodecType_UNKNOWN" },
@@ -873,10 +873,10 @@ describe("streamer protocol constants", () => {
       0x4a, 0x0c, 0x77, 0x65, 0x62, 0x2d, 0x64, 0x65, 0x76, 0x69, 0x63, 0x65, 0x2d, 0x31,
       0x50, 0x01,
       0x5a, 0x0e, 0x08, 0x02, 0x10, 0x01, 0x18, 0x02, 0x20, 0x02, 0x30, 0x02, 0x38, 0x02, 0x40, 0x03,
-      0x62, 0x06, 0x34, 0x2e, 0x32, 0x33, 0x2e, 0x30,
+      0x62, 0x06, 0x34, 0x2e, 0x34, 0x38, 0x2e, 0x33,
     ]);
     expect(buildDefaultStreamerConnectOptionsBase64({ deviceId: "web-device-1" })).toBe(
-      "CAEQ////////////ARoQCAIQAxgBIAEqBgiADxC4CCIMCDwQARiAHiDwECgBMggIgA8QuAgYPEACSgx3ZWItZGV2aWNlLTFQAVoOCAIQARgCIAIwAjgCQANiBjQuMjMuMA==",
+      "CAEQ////////////ARoQCAIQAxgBIAEqBgiADxC4CCIMCDwQARiAHiDwECgBMggIgA8QuAgYPEACSgx3ZWItZGV2aWNlLTFQAVoOCAIQARgCIAIwAjgCQANiBjQuNDguMw==",
     );
     expect(
       buildDefaultStreamerConnectOptionsBase64({
@@ -884,7 +884,7 @@ describe("streamer protocol constants", () => {
         controlConnectType: STREAMER_CONTROL_CONNECT_TYPES.ControlConnectType_Assistance,
       }),
     ).toBe(
-      "CAEQ////////////ARoQCAIQAxgBIAEqBgiADxC4CCIMCDwQARiAHiDwECgBMggIgA8QuAgYPEACSgx3ZWItZGV2aWNlLTFQAloOCAIQARgCIAIwAjgCQANiBjQuMjMuMA==",
+      "CAEQ////////////ARoQCAIQAxgBIAEqBgiADxC4CCIMCDwQARiAHiDwECgBMggIgA8QuAgYPEACSgx3ZWItZGV2aWNlLTFQAloOCAIQARgCIAIwAjgCQANiBjQuNDguMw==",
     );
   });
 
@@ -1366,5 +1366,27 @@ describe("custom video settings in ConnectOptions", () => {
     const connect = readFields(Uint8Array.from(Buffer.from(base64, "base64")));
     const decoderCap = readFields(connect.get(4)?.[0] as Uint8Array);
     expect(decoderCap.get(1)).toEqual([90]);
+  });
+  it("encodes forced virtual display with its mode and initial resolution", () => {
+    const base64 = buildDefaultStreamerConnectOptionsBase64({
+      deviceId: "web-device-1",
+      forceVirtualDisplay: true,
+      virtualDisplayInitResolution: { width: 1920, height: 1080 },
+      virtualDisplayModes: [{ width: 1920, height: 1080, fps: 60 }],
+    });
+    const connect = readFields(Uint8Array.from(Buffer.from(base64, "base64")));
+    expect(connect.get(5)).toEqual([1]);
+    const init = readFields(connect.get(7)?.[0] as Uint8Array);
+    expect(init.get(1)).toEqual([1920]);
+    expect(init.get(2)).toEqual([1080]);
+    const mode = readFields((connect.get(6) ?? [])[0] as Uint8Array);
+    expect(mode.get(3)).toEqual([60]);
+  });
+
+  it("does not set force_virtual_display unless requested", () => {
+    const base64 = buildDefaultStreamerConnectOptionsBase64({ deviceId: "web-device-1" });
+    const connect = readFields(Uint8Array.from(Buffer.from(base64, "base64")));
+    expect(connect.get(5)).toBeUndefined();
+    expect(connect.get(7)).toBeUndefined();
   });
 });

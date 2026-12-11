@@ -193,7 +193,7 @@ export const STREAMER_CLIENT_TYPES = {
   Client_MAC: 4,
 } as const;
 
-export const STREAMER_APP_CLIENT_VERSION = "4.23.0" as const;
+export const STREAMER_APP_CLIENT_VERSION = "4.48.3" as const;
 
 export interface StreamerFeatureFlagField {
   tag: number;
@@ -860,6 +860,12 @@ export interface BuildDefaultStreamerConnectOptionsBase64Input {
   chooseResolution?: StreamerScreenResolutionInput | null;
   /** 自定义最大码率（kbps）。仅在 videoQuality 为 VideoQuality_Custom 时生效。 */
   maxCustomBitrate?: number;
+  /** 控制端版本号，默认使用 STREAMER_APP_CLIENT_VERSION。 */
+  clientVersion?: string;
+  /** 强制使用虚拟屏（不跟随被控端物理屏幕的分辨率）。 */
+  forceVirtualDisplay?: boolean;
+  /** 虚拟屏初始分辨率。 */
+  virtualDisplayInitResolution?: StreamerScreenResolutionInput | null;
   virtualDisplayModes?: readonly StreamerVirtualDisplayModeInput[];
 }
 
@@ -982,11 +988,13 @@ export function buildDefaultStreamerConnectOptionsBase64(input: BuildDefaultStre
       maxCustomBitrate: input.maxCustomBitrate,
     },
     decoderCapList: [buildDefaultStreamerDecoderCap(streamerFpsValueToHz(input.fps) ?? 60)],
+    forceVirtualDisplay: input.forceVirtualDisplay,
+    virtualDisplayInitResolution: input.virtualDisplayInitResolution,
     virtualDisplayModes: input.virtualDisplayModes ?? [STREAMER_DEFAULT_BROWSER_VIRTUAL_DISPLAY_MODE],
     clientType: STREAMER_CLIENT_TYPES.Client_ANDROID,
     controlConnectType: input.controlConnectType ?? STREAMER_CONTROL_CONNECT_TYPES.ControlConnectType_Normal,
     featureFlags: STREAMER_DEFAULT_FEATURE_FLAGS,
-    clientVersion: STREAMER_APP_CLIENT_VERSION,
+    clientVersion: input.clientVersion ?? STREAMER_APP_CLIENT_VERSION,
   });
   return encodeBase64(bytes);
 }

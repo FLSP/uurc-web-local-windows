@@ -60,12 +60,27 @@ export function normalizeMobileLoginResult(body: unknown): MobileLoginResult {
 }
 
 export function normalizeDeviceInitResult(body: unknown): string {
-  const data = unwrapUpstreamData(body);
-  const deviceId = getString(data, "device_id");
+  const deviceId = findDeviceId(body);
   if (!deviceId) {
     throw new Error("UU device init response is missing device_id");
   }
   return deviceId;
+}
+
+function findDeviceId(value: unknown, depth = 0): string {
+  if (!isRecord(value) || depth > 4) return "";
+
+  for (const key of ["device_id", "deviceId"]) {
+    const deviceId = getString(value, key);
+    if (deviceId) return deviceId;
+  }
+
+  for (const key of ["data", "result", "device"]) {
+    const deviceId = findDeviceId(value[key], depth + 1);
+    if (deviceId) return deviceId;
+  }
+
+  return "";
 }
 
 export function unwrapUpstreamData(body: unknown): Record<string, unknown> {

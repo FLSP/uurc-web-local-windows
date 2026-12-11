@@ -19,6 +19,7 @@ export default defineConfig({
       "@uurc/shared/streamerProtocol": new URL("../shared/src/streamerProtocol.ts", import.meta.url).pathname,
       "@uurc/shared/authState": new URL("../shared/src/authState.ts", import.meta.url).pathname,
       "@uurc/shared/constants": new URL("../shared/src/constants.ts", import.meta.url).pathname,
+      "@uurc/shared/clientVersion": new URL("../shared/src/clientVersion.ts", import.meta.url).pathname,
       "@uurc/shared/loginFlow": new URL("../shared/src/loginFlow.ts", import.meta.url).pathname,
       "@uurc/shared/remoteBootstrap": new URL("../shared/src/remoteBootstrap.ts", import.meta.url).pathname,
       "@uurc/shared/roomConfig": new URL("../shared/src/roomConfig.ts", import.meta.url).pathname,

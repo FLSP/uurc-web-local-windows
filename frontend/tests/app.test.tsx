@@ -10,6 +10,7 @@ import {
 import App from "../src/App.js";
 import type { BrowserRemoteSessionState } from "../src/remote/browserRemoteSession.js";
 import { getRemoteConnectionQuality } from "../src/remote/remoteControlUiModel.js";
+import { DEFAULT_REMOTE_VIDEO_SETTINGS, toStreamerVideoParams } from "../src/remote/videoSettings.js";
 
 const readLocalClipboardTextMock = vi.hoisted(() => vi.fn(async () => ""));
 
@@ -226,6 +227,7 @@ describe("App console", () => {
       appDataBase64: buildDefaultStreamerConnectOptionsBase64({
         deviceId: "web-device-1",
         controlConnectType: STREAMER_CONTROL_CONNECT_TYPES.ControlConnectType_Assistance,
+        ...toStreamerVideoParams(DEFAULT_REMOTE_VIDEO_SETTINGS),
       }),
     });
 

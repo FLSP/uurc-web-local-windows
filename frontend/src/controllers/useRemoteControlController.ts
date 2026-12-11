@@ -68,6 +68,7 @@ import {
   writeRemoteVideoSettingsPref,
   type RemoteVideoSettings,
 } from "../remote/videoSettings.js";
+import { getClientVersion } from "../uu/clientVersion.js";
 import {
   createAppControlId,
   createIdleBrowserRemoteState,
@@ -665,6 +666,7 @@ export function useRemoteControlController() {
       appDataBase64: buildDefaultStreamerConnectOptionsBase64({
         deviceId: authStatus.deviceId,
         controlConnectType,
+        clientVersion: getClientVersion(),
         ...toStreamerVideoParams(videoSettings),
       }),
       streamerData: buildStreamerControlStreamerDataJson({ controlId: appControlId }),

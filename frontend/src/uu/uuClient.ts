@@ -1,4 +1,5 @@
 import { assertLoginState, decodeJwtPayload } from "@uurc/shared/authState";
+import { isClientVersionRejection } from "@uurc/shared/clientVersion";
 import { DEVICE_GROUPS_PATH } from "@uurc/shared/constants";
 import {
   buildAndroidDeviceInitRequest,
@@ -39,6 +40,7 @@ import {
 import { createSyntheticAndroidProfile } from "./profile.js";
 import { clearRoomSession, getRoomSession, saveRemoteAssistanceRoomJoinResult, saveRoomJoinResult, summarizeUpstreamForClient } from "./roomSessionStore.js";
 import { buildSignedHeaders, assertAllowedUuApiPath } from "./signing.js";
+import { getClientVersion, refreshClientVersion } from "./clientVersion.js";
 
 const REMOTE_ASSISTANCE_CONFIRMATION_REQUIRED_CODE = 0x470;
 const REMOTE_ASSISTANCE_CONTROL_MODES = new Set<RemoteAssistanceControlMode>([
@@ -56,7 +58,9 @@ export class BrowserUuClient {
     body,
     state = getStoredLoginState() ?? {},
     requireAuth = true,
+    versionRetried = false,
   }: {
+    versionRetried?: boolean;
     method: string;
     path: string;
     body?: unknown;
@@ -86,12 +90,24 @@ export class BrowserUuClient {
       headers,
     });
 
-    return {
+    const result: UuResponse<TBody> = {
       status: response.status,
-      statusText: response.status === 200 ? "OK" : undefined,
+      statusText: response.status === 200 ? "OK" : response.statusText,
       headers: response.headers,
       body: response.body,
     };
+
+    // 服务端以"控制端版本较低"拒绝时：从官网刷新版本号，若版本确实变了则自动重试一次。
+    const upstreamMessage = (result.body as { msg?: unknown } | null)?.msg;
+    if (!versionRetried && isClientVersionRejection(typeof upstreamMessage === "string" ? upstreamMessage : "")) {
+      const before = getClientVersion();
+      const after = await refreshClientVersion({ force: true });
+      if (after !== before) {
+        return this.signedRequest<TBody>({ method, path, body, state, requireAuth, versionRetried: true });
+      }
+    }
+
+    return result;
   }
 }
 
@@ -138,9 +154,17 @@ export async function createMobileDevice(profileOverrides: Partial<AndroidDevice
     body: request.body,
     requireAuth: false,
   });
+  if (upstream.status < 200 || upstream.status >= 300) {
+    throw new Error(formatDeviceInitError(upstream));
+  }
   assertUpstreamOk(upstream.body);
 
-  const deviceId = normalizeDeviceInitResult(upstream.body);
+  let deviceId: string;
+  try {
+    deviceId = normalizeDeviceInitResult(upstream.body);
+  } catch (error) {
+    throw new Error(formatDeviceInitError(upstream, error));
+  }
   const status = patchStoredLoginState({
     ...state,
     deviceId,
@@ -479,6 +503,49 @@ function assertUpstreamOk(body: unknown): void {
     const message = typeof body.msg === "string" ? body.msg : typeof body.message === "string" ? body.message : `UU upstream code ${code}`;
     throw new Error(message);
   }
+}
+
+function formatDeviceInitError(upstream: UuResponse, error?: unknown): string {
+  const body = asRecord(upstream.body);
+  const message = findUpstreamMessage(upstream.body);
+  const code = body?.code;
+  const contentType = Object.entries(upstream.headers).find(([name]) => name.toLowerCase() === "content-type")?.[1];
+  const details = [
+    `HTTP ${upstream.status}`,
+    upstream.statusText && upstream.statusText !== "OK" ? upstream.statusText : "",
+    code !== undefined ? `UU code ${String(code)}` : "",
+    message,
+    contentType ? `content-type ${contentType}` : "",
+  ].filter(Boolean);
+  if (error) {
+    const cause = error instanceof Error ? error.message : String(error);
+    return `${cause} (${details.join("; ")})`;
+  }
+  const bodySummary = summarizeUpstreamBody(upstream.body);
+  return `UU device init failed (${[...details, bodySummary].filter(Boolean).join("; ")})`;
+}
+
+function summarizeUpstreamBody(body: unknown): string {
+  if (typeof body === "string") return body.replace(/\s+/g, " ").slice(0, 400);
+  if (body === null || body === undefined) return "response body is empty";
+  try {
+    return `response ${JSON.stringify(body).slice(0, 400)}`;
+  } catch {
+    return "response body could not be summarized";
+  }
+}
+
+function findUpstreamMessage(value: unknown, depth = 0): string {
+  if (!isRecord(value) || depth > 3) return "";
+  for (const key of ["msg", "message", "error_description", "error"]) {
+    const message = value[key];
+    if (typeof message === "string" && message.trim()) return message.trim().slice(0, 240);
+  }
+  for (const key of ["data", "result"]) {
+    const message = findUpstreamMessage(value[key], depth + 1);
+    if (message) return message;
+  }
+  return "";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

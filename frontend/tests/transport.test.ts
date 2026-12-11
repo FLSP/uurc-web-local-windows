@@ -23,4 +23,17 @@ describe("LocalProxyTransport", () => {
       method: "POST",
     });
   });
+
+  it("reports proxy HTTP errors separately from UU upstream responses", async () => {
+    const fetcher = vi.fn(async () =>
+      new Response(JSON.stringify({ error: "fetch failed" }), {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const transport = new LocalProxyTransport("/api", fetcher);
+
+    await expect(transport.request({ method: "POST", path: "/api/v1/device/android/init" }))
+      .rejects.toThrow("UU proxy request failed (HTTP 500): fetch failed");
+  });
 });

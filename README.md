@@ -1,64 +1,11 @@
-# UU Remote Web
+# UU Remote Web（Windows 本地版）
 
-[中文](README.zh-CN.md)
+UU 远程控制的本地 Web 客户端。首次运行前请安装 Node.js（建议使用 LTS 版本）。
 
-Self-hosted web controller for UU Remote.
+## 使用方法
 
-## Features
+1. 在项目目录运行 `npm install`，安装依赖。
+2. 双击 `uustart.bat`，或在终端运行 `npm run dev`。
+3. 浏览器打开 <http://localhost:5173> 使用；后端服务默认运行在 `8787` 端口。
 
-- SMS login
-- Login-state import and export
-- Device list
-- Remote control session
-- Account management
-- Local gateway for UU API and signal traffic
-
-## Docker
-
-```bash
-docker run -d \
-  --name uurc-web \
-  -p 8787:8787 \
-  iola1999/uurc-web:latest
-```
-
-Or:
-
-```bash
-curl -O https://raw.githubusercontent.com/iola1999/uurc-web/main/compose.yml
-docker compose up -d
-```
-
-## Cloudflare
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iola1999/uurc-web)
-
-Cloudflare Worker + Durable Object deployment is available.
-
-```bash
-npx wrangler login
-npm run deploy:cloudflare
-```
-
-See [cloudflare/README.md](cloudflare/README.md) for requirements and notes.
-
-## Development
-
-```bash
-npm install
-npm run dev
-```
-
-```bash
-npm test
-npm run build
-docker build -t iola1999/uurc-web:local .
-```
-
-## Acknowledgements
-
-The Cloudflare deployment architecture references [AssppWeb](https://github.com/Lakr233/AssppWeb), especially its Cloudflare deployment ergonomics and local-gateway relay mindset.
-
-## License
-
-MIT
+停止服务请关闭启动后出现的命令行窗口。开发与测试命令：`npm run build`、`npm test`。

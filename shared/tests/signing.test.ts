@@ -49,7 +49,7 @@ describe("UU request signing", () => {
       "X-Param-CHN": "official",
       "X-Param-PKGN": "com.netease.uuremote",
       "X-Param-VC": "423000",
-      "X-Param-VN": "4.23.0",
+      "X-Param-VN": "4.48.3",
       "X-Param-client-id": "client-456",
       "X-Param-device-id": "device-789",
       "X-Param-user-id": "user-123",

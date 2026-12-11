@@ -20,6 +20,13 @@ export class LocalProxyTransport implements UuTransport {
       return body;
     }
 
+    if (!response.ok) {
+      const detail = extractProxyError(body);
+      throw new Error(
+        `UU proxy request failed (HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""})${detail ? `: ${detail}` : ""}`,
+      );
+    }
+
     return {
       status: response.status,
       headers,
@@ -44,4 +51,14 @@ function isTransportResult<TBody>(value: unknown): value is TransportResult<TBod
       "headers" in value &&
       "body" in value,
   );
+}
+
+function extractProxyError(body: unknown): string {
+  if (typeof body === "string") return body.replace(/\s+/g, " ").slice(0, 300);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return "";
+  const record = body as Record<string, unknown>;
+  for (const key of ["error", "message", "msg"]) {
+    if (typeof record[key] === "string") return record[key].replace(/\s+/g, " ").slice(0, 300);
+  }
+  return "";
 }

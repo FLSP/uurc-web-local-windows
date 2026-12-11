@@ -3,9 +3,9 @@ import {
   APP_PACKAGE,
   APP_SIGNING_KEY,
   VERSION_CODE,
-  VERSION_NAME,
 } from "@uurc/shared/constants";
 import type { LoginState } from "@uurc/shared/types";
+import { getClientVersion } from "./clientVersion.js";
 
 interface HeaderOverrides {
   channel?: string;
@@ -73,7 +73,7 @@ function buildCommonHeaders(
     "X-Param-PLAT": "2",
     "X-Param-REL": "prod",
     "X-Param-VC": VERSION_CODE,
-    "X-Param-VN": VERSION_NAME,
+    "X-Param-VN": getClientVersion(),
     "X-Param-ABI": overrides.abi ?? "arm64-v8a",
     "X-Param-client-id": overrides.clientId ?? state.clientId ?? "",
     "X-Param-device-id": state.deviceId ?? "",

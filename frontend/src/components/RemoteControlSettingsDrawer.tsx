@@ -8,7 +8,9 @@ import {
   VIDEO_FPS_OPTIONS,
   VIDEO_QUALITY_OPTIONS,
   VIDEO_RESOLUTION_OPTIONS,
+  VIDEO_SOURCE_OPTIONS,
   type RemoteVideoSettings,
+  type VideoSourceKey,
   type VideoFps,
   type VideoQualityKey,
   type VideoResolutionKey,
@@ -92,6 +94,21 @@ export function RemoteControlSettingsDrawer({
 
       <div className="control-field video-settings-field">
         <span className="control-field-label">画面参数</span>
+        <label className="control-field select-field" htmlFor="video-source">
+          <span className="control-field-label">画面来源</span>
+          <select
+            id="video-source"
+            aria-label="画面来源"
+            value={videoSettings.source}
+            onChange={(event) => updateVideoSettings({ source: event.target.value as VideoSourceKey })}
+          >
+            {VIDEO_SOURCE_OPTIONS.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="control-field select-field" htmlFor="video-fps">
           <span className="control-field-label">帧率</span>
           <select

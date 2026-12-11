@@ -9,6 +9,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { createDiagnosticsRouter } from "./routes/diagnostics.js";
 import { createProxyRouter } from "./routes/proxy.js";
 import { createRemoteRouter } from "./routes/remote.js";
+import { ClientVersionService } from "./services/clientVersionService.js";
 import { RemoteControlService, type SignalGatewayConnector } from "./services/remoteControlService.js";
 
 export interface AppOverrides extends BackendConfigOverrides {
@@ -19,6 +20,7 @@ export function createApp(overrides: AppOverrides = {}) {
   const { signalGatewayConnector, ...configOverrides } = overrides;
   const config = createConfig(configOverrides);
   const remoteControl = new RemoteControlService(undefined, signalGatewayConnector);
+  const clientVersion = new ClientVersionService({ overrideVersion: process.env.UU_CLIENT_VERSION });
   const app = express();
 
   app.use(express.json({ limit: "10mb" }));
@@ -27,6 +29,13 @@ export function createApp(overrides: AppOverrides = {}) {
   });
   app.get("/api/runtime", (_req, res) => {
     res.json(createRuntimeProfile("node"));
+  });
+  app.get("/api/client-version", async (req, res, next) => {
+    try {
+      res.json(await clientVersion.getVersion({ force: req.query.force === "1" }));
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.use("/api", createRemoteRouter(remoteControl));

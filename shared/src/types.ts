@@ -67,6 +67,7 @@ export interface UuDeviceGroups {
 
 export interface TransportResult<TBody = unknown> {
   status: number;
+  statusText?: string;
   headers: Record<string, string>;
   body: TBody;
 }
